@@ -1,4 +1,4 @@
-// npm run init — guided setup. Writes listening-log.config.json (settings) and
+// npm run init — guided setup. Writes headroom.config.json (settings) and
 // .env (your keys), signs you in, creates your databases or files, and runs a
 // first sync. Run it again any time to change settings; it remembers answers.
 import fs from 'node:fs';
@@ -52,7 +52,7 @@ async function main() {
   const existing = fs.existsSync(CONFIG_FILE) ? JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) : {};
   const prev = resolveConfig(existing).config;
 
-  say(`\n${bold('listening-log setup')}`);
+  say(`\n${bold('Headroom setup')}`);
   say('Your keys stay on your computer (.env) and go only to the services you choose. Nothing is sent anywhere else.\n');
 
   // 1. Time zone

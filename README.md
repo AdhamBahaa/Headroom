@@ -1,32 +1,65 @@
-# listening-log
+# Headroom
 
-[![Tests](https://github.com/AdhamBahaa/listening-log/actions/workflows/test.yml/badge.svg)](https://github.com/AdhamBahaa/listening-log/actions/workflows/test.yml)
+[![Tests](https://github.com/AdhamBahaa/headroom/actions/workflows/test.yml/badge.svg)](https://github.com/AdhamBahaa/headroom/actions/workflows/test.yml)
 ![Node 20+](https://img.shields.io/badge/node-20%2B-3d6fd9)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-2f8a4f)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-**See how much music you really listen to, and when.** listening-log saves your
+**Make room to think. See how much music you really listen to, and when.** Headroom saves your
 daily listening from **Spotify** or **anything that scrobbles to Last.fm**
 (Apple Music, YouTube Music, Tidal, Deezer…) into **Notion**, **Obsidian** or
 **CSV files**, and shows it on a local dashboard: minutes per day, listening
 during work hours and late at night, skips, your longest nonstop sessions, top
 artists, and streaks for habits you want to build.
 
-It started as a way to cut down on background music and win back focus, but
-it works just as well if you're simply curious about your listening.
+It started as a way to cut down on background music and win back focus (see
+[why I built it](#why-i-built-this)), but it works just as well if you're simply
+curious about your listening.
 
-> **Your data stays yours.** You run listening-log yourself, with your own free
+> **Your data stays yours.** You run Headroom yourself, with your own free
 > keys. There's no server, no account, and nobody else (including whoever made
 > this) ever sees your data.
 
-![The listening-log dashboard, shown with sample data](docs/dashboard.png)
+![The Headroom dashboard, shown with sample data](docs/dashboard.png)
 <sub>The local dashboard, shown with sample data.</sub>
 
 > **Status: early release (v1).** The core is fully tested, but it's new: if
-> something doesn't work with your setup, please [open an issue](https://github.com/AdhamBahaa/listening-log/issues).
+> something doesn't work with your setup, please [open an issue](https://github.com/AdhamBahaa/headroom/issues).
+
+## Why I built this
+
+My Spotify Wrapped said **54,308 minutes**. That's about two and a half hours
+of music every day, most of it in the background while I coded, studied and
+drove.
+
+Around then I read a piece about music and dopamine that stuck with me. Posts
+like that oversimplify the brain science (you can't "detox" dopamine, and you
+wouldn't want to: it's what drives motivation and focus). But the core idea
+holds up: when your day is full of quick, effortless rewards, slower ones like
+deep work, reading or a quiet drive start to feel flat by comparison. I could
+see it in myself. My attention span had slipped, and silence felt
+uncomfortable.
+
+I didn't want to quit music. I wanted to listen **on purpose instead of by
+default**. So I made a simple plan: silence for deep work and the morning
+drive, music for shallow work, and a goal of going from about 150 to 60 minutes
+a day. Then I needed to see whether it was working, and Spotify only tells you
+once a year.
+
+Headroom is that tool. The name comes from audio: headroom is the space left
+before a sound distorts. That's what I was after: room to think.
+
+**To use it the same way:**
+
+- Set `focus.baselineMinutesPerDay` to your Wrapped minutes ÷ 365, so every day is compared with your usual.
+- Set `focus.targetMinutesPerDay` to your goal. The dashboard counts the days you stay under it.
+- Add habits like *Silent first focus block* or *Silent commute*, and watch the streaks build.
+- Check **During work hours** and **Skip rate**: they show where music creeps into focus time, and when you're listening restlessly rather than enjoying it.
+- Raise the goal slowly, the way you'd build mileage in training. Small, steady cuts stick better than going silent overnight.
 
 ## Contents
 
+- [Why I built this](#why-i-built-this)
 - [What you get](#what-you-get)
 - [Pick your setup](#pick-your-setup)
 - [Quick start](#quick-start-about-10-minutes)
@@ -84,15 +117,15 @@ You need [Node.js 20 or newer](https://nodejs.org) and [git](https://git-scm.com
 2. Then:
 
 ```bash
-git clone https://github.com/<your-username>/listening-log.git
-cd listening-log
+git clone https://github.com/<your-username>/headroom.git
+cd headroom
 npm run init
 ```
 
 `npm run init` walks you through everything: it tells you which keys to create
 and where, saves them to `.env` (which is never committed), signs you in to
 Spotify if needed, creates your Notion databases or Obsidian folder, and runs
-your first sync. There's nothing to install; listening-log has no dependencies.
+your first sync. There's nothing to install; Headroom has no dependencies.
 
 Then:
 
@@ -140,7 +173,7 @@ run `npm run auth:spotify` to renew.
 1. Go to [Notion integrations](https://www.notion.so/profile/integrations) →
    **New integration**. Pick your workspace and choose **Internal**. Copy the secret.
 2. Create a page for your logs (for example "Listening"). Open its **•••** menu →
-   **Connections** → add your integration. Without this step, listening-log can't see the page.
+   **Connections** → add your integration. Without this step, Headroom can't see the page.
 3. Give `npm run init` the secret and the page's link. It creates a **Listening Log**
    database there, and a **Habit Log** if you track habits.
 
@@ -155,7 +188,7 @@ Tick habits in the Habit Log each day; a row for today is added on every sync.
    chart or query them with [Dataview](https://blacksmithgu.github.io/obsidian-dataview/)
    or Bases. Habits appear as checkbox properties (`habit_read: false`) to tick.
 3. Write anything you like in these notes. The sync only updates its own
-   properties and the section between its `listening-log` markers.
+   properties and the section between its `headroom` markers.
 
 Obsidian files are on your computer, so schedule the sync there (Option C below).
 
@@ -180,8 +213,8 @@ remembers your last 50 plays.
    gh secret set -f .env
    ```
    Or add each line of `.env` in *Settings → Secrets and variables → Actions*.
-3. Commit your `listening-log.config.json` (it has settings, never keys).
-4. In the *Actions* tab, open **Sync listening log** and click **Run workflow** to test.
+3. Commit your `headroom.config.json` (it has settings, never keys).
+4. In the *Actions* tab, open **Headroom sync** and click **Run workflow** to test.
 
 It then runs every hour. GitHub's scheduler is free but can run late or skip
 runs, especially on new repos. If you see gaps, add Option B on top.
@@ -193,7 +226,7 @@ runs, especially on new repos. If you see gaps, add Option B on top.
 1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new)
    for **only this repository** with **Actions: Read and write**.
 2. On cron-job.org, create a job:
-   - **URL:** `https://api.github.com/repos/<your-username>/listening-log/actions/workflows/sync.yml/dispatches`
+   - **URL:** `https://api.github.com/repos/<your-username>/headroom/actions/workflows/sync.yml/dispatches`
    - **Schedule:** every hour (or every 30 minutes)
    - **Method:** `POST` · **Body:** `{"ref":"main"}`
    - **Headers:** `Authorization: Bearer <your token>`, `Accept: application/vnd.github+json`,
@@ -207,8 +240,8 @@ for ready-to-paste setups for macOS (launchd), Linux (cron) and Windows (Task Sc
 
 ## Settings
 
-`npm run init` writes `listening-log.config.json`. You can edit it by hand too
-(see [`listening-log.config.example.json`](listening-log.config.example.json)):
+`npm run init` writes `headroom.config.json`. You can edit it by hand too
+(see [`headroom.config.example.json`](headroom.config.example.json)):
 
 | Setting | Meaning | Default |
 |---|---|---|
@@ -254,7 +287,7 @@ After adding a habit, run `npm run setup` to add its column or checkbox.
 ## Privacy and security
 
 - Your keys live in `.env` on your computer, or in your own GitHub secrets. `.env` is in `.gitignore`.
-- listening-log only talks to the services you chose: Spotify or Last.fm, and Notion if you use it.
+- Headroom only talks to the services you chose: Spotify or Last.fm, and Notion if you use it.
 - It asks Spotify for one permission: reading your recently played tracks.
 - The dashboard runs on `127.0.0.1` and is only reachable from your computer.
 

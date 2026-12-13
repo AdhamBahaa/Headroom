@@ -12,7 +12,7 @@ const MAX_PAGES = 20;
 async function call(params, apiKey, label) {
   const url = new URL(API);
   for (const [k, v] of Object.entries({ ...params, api_key: apiKey, format: 'json' })) url.searchParams.set(k, String(v));
-  const { ok, status, body } = await fetchJson(url, { headers: { 'User-Agent': 'listening-log' } }, { label });
+  const { ok, status, body } = await fetchJson(url, { headers: { 'User-Agent': 'headroom' } }, { label });
   if (!ok || body.error) throw new Error(`${label} failed (${status}${body.error ? `, Last.fm error ${body.error}` : ''}): ${body.message ?? ''}`.trim());
   return body;
 }

@@ -1,8 +1,8 @@
-// Loads listening-log.config.json (settings, safe to commit) and .env (secrets, never commit).
+// Loads headroom.config.json (settings, safe to commit) and .env (secrets, never commit).
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const CONFIG_FILE = 'listening-log.config.json';
+export const CONFIG_FILE = 'headroom.config.json';
 
 export const DEFAULTS = {
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -80,7 +80,7 @@ export function resolveConfig(user = {}) {
 export function loadConfig(file = path.resolve(CONFIG_FILE)) {
   loadEnv();
   if (!fs.existsSync(file)) {
-    throw new Error(`No ${CONFIG_FILE} found. Run \`npm run init\` to create one (or copy listening-log.config.example.json).`);
+    throw new Error(`No ${CONFIG_FILE} found. Run \`npm run init\` to create one (or copy headroom.config.example.json).`);
   }
   let user;
   try {

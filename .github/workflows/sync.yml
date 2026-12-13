@@ -1,7 +1,7 @@
 # Runs the sync in the cloud, so it keeps going when your computer is off.
 # Works with the Notion and CSV destinations (Obsidian runs on your computer).
 # Setup: add your .env values as repository secrets (see README, "Run it automatically").
-name: Sync listening log
+name: Headroom sync
 
 on:
   schedule:
@@ -12,7 +12,7 @@ permissions:
   contents: write # only used to save CSV data back to the repo
 
 concurrency:
-  group: listening-log-sync
+  group: headroom-sync
   cancel-in-progress: false
 
 jobs:
@@ -26,8 +26,8 @@ jobs:
           node-version: 22
       - name: Sync
         run: |
-          if [ ! -f listening-log.config.json ]; then
-            echo "::notice::Not set up yet: run npm run init, then commit listening-log.config.json."
+          if [ ! -f headroom.config.json ]; then
+            echo "::notice::Not set up yet: run npm run init, then commit headroom.config.json."
             exit 0
           fi
           node src/cli/sync.js
@@ -43,12 +43,12 @@ jobs:
           NOTION_LOG_DATABASE_ID: ${{ secrets.NOTION_LOG_DATABASE_ID }}
           NOTION_HABIT_DATABASE_ID: ${{ secrets.NOTION_HABIT_DATABASE_ID }}
       - name: Save CSV data
-        if: hashFiles('listening-log.config.json') != ''
+        if: hashFiles('headroom.config.json') != ''
         run: |
-          folder=$(node -e "const c=require('./listening-log.config.json');process.stdout.write((c.destinations||[]).includes('csv')?(c.csv&&c.csv.folder||'data'):'')")
+          folder=$(node -e "const c=require('./headroom.config.json');process.stdout.write((c.destinations||[]).includes('csv')?(c.csv&&c.csv.folder||'data'):'')")
           if [ -n "$folder" ] && [ -n "$(git status --porcelain -- "$folder")" ]; then
-            git config user.name "listening-log"
-            git config user.email "listening-log@users.noreply.github.com"
+            git config user.name "headroom"
+            git config user.email "headroom@users.noreply.github.com"
             git add -- "$folder"
             git commit -m "Sync listening data"
             git push

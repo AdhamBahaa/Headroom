@@ -3,13 +3,13 @@
 // Bases can chart them. Habits are checkbox properties you tick in the note.
 //
 // The sync only touches its own properties and the section between the
-// listening-log markers. Anything else you write in the note is kept.
+// headroom markers. Anything else you write in the note is kept.
 import fs from 'node:fs';
 import path from 'node:path';
 import { readJsonFile, writeFileAtomic, slug, isYes } from './files.js';
 
-const START = '<!-- listening-log:start -->';
-const END = '<!-- listening-log:end -->';
+const START = '<!-- headroom:start -->';
+const END = '<!-- headroom:end -->';
 
 // Our properties, in the order they're written.
 const KEYS = ['listening_minutes', 'tracks', 'skips', 'longest_session_min', 'top_artist', 'hours', 'artists', 'sources', 'last_played_at', 'open_session_min'];
@@ -49,13 +49,13 @@ function summaryBlock(day, r) {
     `- Longest nonstop session: ${r.longestSessionMin} min`,
   ];
   if (top.length) lines.push(`- Top artists: ${top.map(([a, m]) => `${a} (${m} min)`).join(', ')}`);
-  lines.push('', '_Updated automatically by listening-log. Write your own notes outside this section._', END);
+  lines.push('', '_Updated automatically by headroom. Write your own notes outside this section._', END);
   return lines.join('\n');
 }
 
 export function createObsidianDestination({ config }) {
   const dir = path.join(path.resolve(config.obsidian.vaultPath.replace(/^~(?=$|\/)/, process.env.HOME ?? '~')), config.obsidian.folder);
-  const stateFile = path.join(dir, '.listening-log-state.json');
+  const stateFile = path.join(dir, '.headroom-state.json');
   const fileFor = (day) => path.join(dir, `${day}.md`);
   const habitKeys = () => config.habits.map((h) => ({ name: h.name, key: `habit_${slug(h.name)}` }));
 

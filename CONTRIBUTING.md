@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping! listening-log has no dependencies and aims to stay that way:
+Thanks for helping! Headroom has no dependencies and aims to stay that way:
 plain Node.js 20+, `node:test` for tests.
 
 ```bash

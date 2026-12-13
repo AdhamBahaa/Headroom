@@ -69,7 +69,7 @@ test('Obsidian destination keeps your own notes and properties', async () => {
   assert.match(after, /mood: calm/, 'your property kept');
   assert.match(after, /tags:\n {2}- focus\n {2}- music/, 'your list kept');
   assert.match(after, /Felt focused today\./, 'your writing kept');
-  assert.equal(after.match(/listening-log:start/g).length, 1, 'summary replaced, not duplicated');
+  assert.equal(after.match(/headroom:start/g).length, 1, 'summary replaced, not duplicated');
 
   assert.deepEqual(await d.readDay('2026-12-13'), record({ minutes: 30, tracks: 9 }));
   const all = await d.readAll();
