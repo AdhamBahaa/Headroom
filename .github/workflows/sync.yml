@@ -25,7 +25,12 @@ jobs:
         with:
           node-version: 22
       - name: Sync
-        run: node src/cli/sync.js
+        run: |
+          if [ ! -f listening-log.config.json ]; then
+            echo "::notice::Not set up yet: run npm run init, then commit listening-log.config.json."
+            exit 0
+          fi
+          node src/cli/sync.js
         env:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
