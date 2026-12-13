@@ -1,0 +1,20 @@
+{
+  "name": "listening-log",
+  "version": "1.0.0",
+  "description": "Log your daily music listening (Spotify or anything that scrobbles to Last.fm) into Notion, Obsidian or CSV, with focus stats, habit streaks and a local dashboard.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "init": "node src/cli/init.js",
+    "auth:spotify": "node src/cli/auth-spotify.js",
+    "setup": "node src/cli/setup.js",
+    "sync": "node src/cli/sync.js",
+    "dashboard": "node src/cli/dashboard.js",
+    "doctor": "node src/cli/doctor.js",
+    "test": "node --test"
+  }
+}

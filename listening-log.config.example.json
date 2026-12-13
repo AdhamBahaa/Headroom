@@ -1,0 +1,20 @@
+{
+  "timezone": "Europe/London",
+  "source": "spotify",
+  "destinations": ["notion"],
+  "obsidian": { "vaultPath": "~/Documents/Obsidian Vault", "folder": "Listening Log" },
+  "csv": { "folder": "data" },
+  "focus": {
+    "workHours": [9, 17],
+    "lateHours": [23, 5],
+    "baselineMinutesPerDay": 150,
+    "targetMinutesPerDay": 60
+  },
+  "habits": ["Silent commute", "First focus block in silence", "Notifications off"],
+  "advanced": {
+    "sessionGapSeconds": 90,
+    "skipShare": 0.5,
+    "topArtists": 15,
+    "firstRunHours": 24
+  }
+}

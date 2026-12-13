@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening log</title>
+<style>
+  :root {
+    --bg: #faf9f6; --panel: #ffffff; --fg: #1f1e1c; --muted: #6b6862; --line: #e6e3dc;
+    --bar: #3d6fd9; --bar-muted: #c9cfdb; --ok: #2f8a4f; --bad: #c2410c; --grid: #eeece6; --band: #f1f3f8;
+    --radius: 10px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1d; --fg: #ecebe8; --muted: #a09d97; --line: #33322f; --bar: #7aa2f7; --bar-muted: #4a4f5c; --ok: #6cc08b; --bad: #f08a5d; --grid: #2a2a27; --band: #23262d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-family: ui-serif, Georgia, serif; font-weight: 400; font-size: 32px; margin: 0; }
+  h2 { font-family: ui-serif, Georgia, serif; font-weight: 400; font-size: 22px; margin: 16px 0 0; }
+  h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: 13px; margin: 0; }
+  .lede { font-size: 16px; max-width: 62ch; margin: 6px 0 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+  .label { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  .big { font-family: ui-serif, Georgia, serif; font-size: 30px; margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit { font-family: inherit; font-size: 14px; color: var(--muted); }
+  .good { color: var(--ok); } .bad { color: var(--bad); }
+  .chart { position: relative; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .dash { display: inline-block; width: 16px; border-top: 2px dashed var(--muted); margin-right: 6px; vertical-align: 3px; }
+  .hbar { display: grid; grid-template-columns: minmax(0, 10em) 1fr auto; gap: 10px; align-items: center; font-size: 13px; margin: 6px 0; }
+  .hbar span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { height: 10px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+  .fill { height: 100%; background: var(--bar); border-radius: 3px; }
+  .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .num { text-align: right; }
+  .empty { color: var(--muted); font-size: 14px; padding: 18px 0; margin: 0; }
+  .error { border-color: var(--bad); }
+  details { font-size: 13px; color: var(--muted); }
+  footer { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Listening log</h1>
+    <p class="lede" id="lede">Loading…</p>
+  </header>
+
+  <section class="cards">
+    <div class="card"><p class="label">Today so far</p><p class="big"><span id="today">—</span> <span class="unit">min</span></p><p class="muted"><span id="todayTracks">—</span> tracks</p></div>
+    <div class="card"><p class="label">Daily average</p><p class="big"><span id="avg">—</span> <span class="unit">min</span></p><p class="muted">Last <span id="avgDays">—</span> full days</p></div>
+    <div class="card" id="baselineCard" hidden><p class="label">vs. your usual</p><p class="big"><span id="vsBase">—</span> <span class="unit">min</span></p><p class="muted">Usual: <span id="baseline">—</span> min a day</p></div>
+    <div class="card" id="targetCard" hidden><p class="label">Days at or under target</p><p class="big"><span id="onTarget">—</span> <span class="unit">of <span id="onTargetOf">—</span></span></p><p class="muted">Target: <span id="target">—</span> min a day</p></div>
+  </section>
+
+  <section class="card">
+    <h3>Minutes listened per day</h3>
+    <p class="legend"><span><i class="sw" style="background:var(--bar)"></i>Full day</span><span><i class="sw" style="background:var(--bar-muted)"></i>Partial (first day, or today so far)</span><span id="refLegend"><i class="dash"></i>Usual and target</span></p>
+    <div class="chart" id="dailyChart"></div>
+  </section>
+
+  <h2>When you listen</h2>
+  <p class="muted">Averages over your full days with hourly data. Work hours: <span id="workHours"></span>. Late night: <span id="lateHours"></span>.</p>
+  <section class="cards">
+    <div class="card"><p class="label">During work hours</p><p class="big"><span id="work">—</span> <span class="unit">min a day</span></p></div>
+    <div class="card"><p class="label">Late night</p><p class="big"><span id="late">—</span> <span class="unit">min a day</span></p></div>
+    <div class="card" id="skipCard"><p class="label">Skip rate</p><p class="big"><span id="skip">—</span> <span class="unit">%</span></p><p class="muted">Songs stopped before halfway</p></div>
+    <div class="card"><p class="label">Longest nonstop session</p><p class="big"><span id="longAvg">—</span> <span class="unit">min avg</span></p><p class="muted">Longest of all: <span id="longMax">—</span> min</p></div>
+  </section>
+  <section class="card">
+    <h3>Minutes by hour of the day</h3>
+    <p class="legend"><span>Last <span id="hourlyDays">—</span> days, today so far included. Shaded: work hours.</span></p>
+    <div class="chart" id="hourlyChart"></div>
+  </section>
+
+  <h2>What you listen to</h2>
+  <p class="muted">Last 7 days with data, today so far included.</p>
+  <section class="two">
+    <div class="card"><h3>Top artists</h3><div id="artists"></div></div>
+    <div class="card" id="sourcesCard"><h3>Where it plays from</h3><div id="sources"></div></div>
+  </section>
+
+  <section id="habitsSection" hidden>
+    <h2>Habit streaks</h2>
+    <p class="muted">A streak only breaks on a day that has passed, so today stays open until you tick it.</p>
+    <div class="card" style="margin-top:12px">
+      <div class="wrap"><table><thead><tr><th>Habit</th><th class="num">Current streak</th><th class="num">Best</th><th class="num">Days done</th><th class="num">Days so far</th></tr></thead><tbody id="streaks"></tbody></table></div>
+      <p class="muted" style="margin-top:10px">Average focus rating, last 7 rated days: <b id="rating">—</b> of 5 (<span id="ratingDays">0</span> days rated)</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Daily log</h3>
+    <div class="wrap"><table><thead><tr><th>Day</th><th class="num">Minutes</th><th class="num">Tracks</th><th class="num">Work hrs</th><th class="num">Late</th><th class="num skipCol">Skips</th><th class="num">Longest</th></tr></thead><tbody id="log"></tbody></table></div>
+  </section>
+
+  <details>
+    <summary>How these numbers are counted</summary>
+    <ul>
+      <li>Minutes are estimated from the time between plays, so a song skipped after 40 seconds counts as 40 seconds.</li>
+      <li>A skip is a song played for less than half its length (Spotify only; Last.fm doesn't log skipped songs).</li>
+      <li>A session is a run of songs with no break longer than about a minute and a half.</li>
+      <li>The first logged day only holds plays from before tracking started, so it's shown as partial and left out of averages.</li>
+      <li>Days run midnight to midnight in <span id="tz"></span>.</li>
+    </ul>
+  </details>
+  <footer id="footer"></footer>
+</main>
+
+<script type="module">
+import { computeStats } from './stats.js';
+
+const $ = (id) => document.getElementById(id);
+const fmt = (v) => (v == null || Number.isNaN(Number(v)) ? '—' : String(Math.round(Number(v) * 10) / 10));
+const dayLabel = (iso, long) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', ...(long ? { weekday: 'short' } : {}) });
+const hourLabel = (h) => (h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`);
+const hh = ([a, b]) => `${hourLabel(a % 24)}–${hourLabel(b % 24)}`;
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.append(n);
+  return n;
+};
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** Bar chart with optional reference lines, band, and tooltip. */
+function bars(container, items, { height = 220, refs = [], band = null, label = (i) => i.label, tip }) {
+  container.replaceChildren();
+  if (!items.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = 'No data yet.';
+    container.append(p);
+    return;
+  }
+  const W = Math.max(container.clientWidth || 600, 280);
+  const m = { t: 12, r: 10, b: 26, l: 38 };
+  const iw = W - m.l - m.r;
+  const ih = height - m.t - m.b;
+  const max = Math.max(...items.map((i) => i.value), ...refs.map((r) => r.value), 1) * 1.12;
+  const step = niceStep(max);
+  const top = Math.ceil(max / step) * step;
+  const y = (v) => ih - (v / top) * ih;
+  const bw = iw / items.length;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${height}`, role: 'img', 'aria-label': container.dataset.label || 'Bar chart' }, container);
+  const g = el('g', { transform: `translate(${m.l},${m.t})` }, svg);
+  if (band) el('rect', { x: band[0] * bw, width: (band[1] - band[0]) * bw, y: 0, height: ih, fill: css('--band') }, g);
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    el('line', { x1: 0, x2: iw, y1: y(v), y2: y(v), stroke: css('--grid') }, g);
+    el('text', { x: -6, y: y(v) + 4, 'text-anchor': 'end' }, g).textContent = Math.round(v);
+  }
+  const every = Math.max(1, Math.ceil(items.length / Math.max(1, Math.floor(iw / 48))));
+  items.forEach((it, i) => {
+    const h = Math.max(0, ih - y(it.value));
+    el('rect', { x: i * bw + bw * 0.15, width: bw * 0.7, y: y(it.value), height: h, rx: 2, fill: it.muted ? css('--bar-muted') : css('--bar') }, g);
+    if (i % every === 0) el('text', { x: i * bw + bw / 2, y: ih + 17, 'text-anchor': 'middle' }, g).textContent = label(it, i);
+  });
+  for (const r of refs) {
+    el('line', { x1: 0, x2: iw, y1: y(r.value), y2: y(r.value), stroke: css('--muted'), 'stroke-dasharray': '4 4' }, g);
+    el('text', { x: iw, y: y(r.value) - 4, 'text-anchor': 'end' }, g).textContent = r.label;
+  }
+  const tipEl = document.createElement('div');
+  tipEl.className = 'tip';
+  tipEl.hidden = true;
+  container.append(tipEl);
+  const hit = el('rect', { x: 0, y: 0, width: iw, height: ih, fill: 'transparent' }, g);
+  hit.addEventListener('pointermove', (ev) => {
+    const box = container.getBoundingClientRect();
+    const i = Math.min(items.length - 1, Math.max(0, Math.floor(((ev.clientX - box.left) * (W / box.width) - m.l) / bw)));
+    tipEl.textContent = tip(items[i]);
+    tipEl.hidden = false;
+    const tw = tipEl.offsetWidth;
+    tipEl.style.left = `${Math.min(Math.max(0, ev.clientX - box.left - tw / 2), box.width - tw)}px`;
+    tipEl.style.top = `${Math.max(0, ev.clientY - box.top - tipEl.offsetHeight - 10)}px`;
+  });
+  hit.addEventListener('pointerleave', () => (tipEl.hidden = true));
+}
+function niceStep(max) {
+  const raw = max / 4;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((k) => k * p).find((s) => s >= raw) ?? raw;
+}
+function hbars(container, rows, value) {
+  container.replaceChildren();
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = 'No data yet.';
+    container.append(p);
+    return;
+  }
+  const max = Math.max(...rows.map((r) => r.minutes), 1);
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = 'hbar';
+    const name = document.createElement('span');
+    name.textContent = r.name;
+    name.title = r.name;
+    const track = document.createElement('span');
+    track.className = 'track';
+    const fill = document.createElement('span');
+    fill.className = 'fill';
+    fill.style.display = 'block';
+    fill.style.width = `${Math.max(2, (r.minutes / max) * 100)}%`;
+    track.append(fill);
+    const v = document.createElement('span');
+    v.className = 'val';
+    v.textContent = value(r);
+    row.append(name, track, v);
+    container.append(row);
+  }
+}
+function setText(id, v) { $(id).textContent = v; }
+
+function render(data) {
+  const s = computeStats(data);
+  const { settings } = data;
+  const skipsKnown = settings.source !== 'lastfm';
+
+  // Headline
+  if (s.avgMinutes == null) {
+    setText('lede', 'Your first full day of tracking isn\'t finished yet. Averages start tomorrow.');
+  } else if (s.baseline) {
+    const diff = Math.round(Math.abs(s.vsBaseline) * 10) / 10;
+    setText('lede', `Over your last ${s.avgDays} full days you averaged ${fmt(s.avgMinutes)} minutes a day: ${diff} minutes ${s.vsBaseline <= 0 ? 'below' : 'above'} your usual ${s.baseline}.`);
+  } else {
+    setText('lede', `Over your last ${s.avgDays} full days you averaged ${fmt(s.avgMinutes)} minutes of music a day.`);
+  }
+  setText('today', fmt(s.todayMinutes));
+  setText('todayTracks', s.todayTracks);
+  setText('avg', fmt(s.avgMinutes));
+  setText('avgDays', s.avgDays);
+  if (s.baseline) {
+    $('baselineCard').hidden = false;
+    setText('baseline', s.baseline);
+    const v = $('vsBase');
+    v.textContent = s.vsBaseline == null ? '—' : `${s.vsBaseline > 0 ? '+' : ''}${fmt(s.vsBaseline)}`;
+    v.className = s.vsBaseline == null ? '' : s.vsBaseline <= 0 ? 'good' : 'bad';
+  }
+  if (s.target) {
+    $('targetCard').hidden = false;
+    setText('target', s.target);
+    setText('onTarget', s.daysOnTarget ?? '—');
+    setText('onTargetOf', s.avgDays);
+  }
+  $('refLegend').hidden = !s.baseline && !s.target;
+
+  // Daily chart
+  const refs = [];
+  if (s.baseline) refs.push({ value: s.baseline, label: `${s.baseline} usual` });
+  if (s.target) refs.push({ value: s.target, label: `${s.target} target` });
+  const dc = $('dailyChart');
+  dc.dataset.label = 'Bar chart of minutes listened per day';
+  bars(dc, s.daily.map((d) => ({ value: d.minutes, muted: d.partial, day: d.day, tracks: d.tracks })), {
+    refs,
+    label: (it) => dayLabel(it.day),
+    tip: (it) => `${dayLabel(it.day, true)}: ${fmt(it.value)} min, ${it.tracks} tracks${it.muted ? ' (partial)' : ''}`,
+  });
+
+  // When
+  setText('workHours', hh(settings.focus.workHours));
+  setText('lateHours', hh(settings.focus.lateHours));
+  setText('work', fmt(s.workAvg));
+  setText('late', fmt(s.lateAvg));
+  $('skipCard').hidden = !skipsKnown;
+  setText('skip', fmt(s.skipRate));
+  setText('longAvg', fmt(s.longestAvg));
+  setText('longMax', fmt(s.longestMax));
+  setText('hourlyDays', s.hourlyDays);
+  const hc = $('hourlyChart');
+  hc.dataset.label = 'Bar chart of minutes listened in each hour of the day';
+  const [ws, we] = settings.focus.workHours;
+  bars(hc, s.hourlyDays ? s.hourly.map((v, h) => ({ value: v, hour: h })) : [], {
+    height: 190,
+    band: ws < we ? [ws, we] : null,
+    label: (it) => (it.hour % 3 === 0 ? hourLabel(it.hour) : ''),
+    tip: (it) => `${hourLabel(it.hour)}–${hourLabel((it.hour + 1) % 24)}: ${fmt(it.value)} min`,
+  });
+
+  // What
+  hbars($('artists'), s.artists, (r) => `${fmt(r.minutes)} min`);
+  $('sourcesCard').hidden = s.sources.length <= 1;
+  hbars($('sources'), s.sources, (r) => `${r.share}%`);
+
+  // Habits
+  if (settings.habits.length) {
+    $('habitsSection').hidden = false;
+    const tb = $('streaks');
+    tb.replaceChildren();
+    for (const h of s.streaks) {
+      const tr = document.createElement('tr');
+      const cells = [h.name, `${h.current} ${h.current === 1 ? 'day' : 'days'}`, h.best, h.done, h.tracked];
+      cells.forEach((c, i) => {
+        const td = document.createElement('td');
+        td.textContent = c;
+        if (i) td.className = 'num';
+        if (i === 1 && h.current >= 3) td.classList.add('good');
+        tr.append(td);
+      });
+      tb.append(tr);
+    }
+    setText('rating', fmt(s.rating.avg));
+    setText('ratingDays', s.rating.days);
+  }
+
+  // Log
+  document.querySelectorAll('.skipCol').forEach((n) => (n.hidden = !skipsKnown));
+  const log = $('log');
+  log.replaceChildren();
+  for (const d of [...s.daily].reverse()) {
+    const tr = document.createElement('tr');
+    const cells = [
+      `${dayLabel(d.day, true)}${d.day === s.today ? ' (today)' : d.day === s.firstDay ? ' (partial)' : ''}`,
+      fmt(d.minutes), d.tracks, fmt(d.work), fmt(d.late), ...(skipsKnown ? [d.skips ?? '—'] : []), fmt(d.longestSessionMin),
+    ];
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      td.textContent = c;
+      if (i) td.className = 'num';
+      tr.append(td);
+    });
+    log.append(tr);
+  }
+  setText('tz', settings.timezone);
+  setText('footer', `Source: ${settings.source} · Reading from ${settings.destination} · Updated ${new Date().toLocaleTimeString()}`);
+}
+
+let data;
+async function load() {
+  try {
+    const res = await fetch('/api/data', { cache: 'no-store' });
+    const body = await res.json();
+    if (body.error) throw new Error(body.error);
+    data = body;
+    render(data);
+  } catch (e) {
+    setText('lede', `Couldn't load your data: ${e.message}`);
+  }
+}
+load();
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && render(data), 150); });
+setInterval(load, 5 * 60_000);
+</script>
+</body>
+</html>

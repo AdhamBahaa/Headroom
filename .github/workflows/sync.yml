@@ -1,0 +1,50 @@
+# Runs the sync in the cloud, so it keeps going when your computer is off.
+# Works with the Notion and CSV destinations (Obsidian runs on your computer).
+# Setup: add your .env values as repository secrets (see README, "Run it automatically").
+name: Sync listening log
+
+on:
+  schedule:
+    - cron: '23 * * * *' # every hour at :23 (GitHub may start it a few minutes late)
+  workflow_dispatch: # "Run workflow" button, `gh workflow run sync.yml`, or cron-job.org
+
+permissions:
+  contents: write # only used to save CSV data back to the repo
+
+concurrency:
+  group: listening-log-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Sync
+        run: node src/cli/sync.js
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+          SPOTIFY_AUTH_DATE: ${{ secrets.SPOTIFY_AUTH_DATE }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_USER: ${{ secrets.LASTFM_USER }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_PARENT_PAGE_ID: ${{ secrets.NOTION_PARENT_PAGE_ID }}
+          NOTION_LOG_DATABASE_ID: ${{ secrets.NOTION_LOG_DATABASE_ID }}
+          NOTION_HABIT_DATABASE_ID: ${{ secrets.NOTION_HABIT_DATABASE_ID }}
+      - name: Save CSV data
+        if: hashFiles('listening-log.config.json') != ''
+        run: |
+          folder=$(node -e "const c=require('./listening-log.config.json');process.stdout.write((c.destinations||[]).includes('csv')?(c.csv&&c.csv.folder||'data'):'')")
+          if [ -n "$folder" ] && [ -n "$(git status --porcelain -- "$folder")" ]; then
+            git config user.name "listening-log"
+            git config user.email "listening-log@users.noreply.github.com"
+            git add -- "$folder"
+            git commit -m "Sync listening data"
+            git push
+          fi
